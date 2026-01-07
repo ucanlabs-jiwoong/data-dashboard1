@@ -1,0 +1,307 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비즈니스 매출 분석 대시보드</title>
+    <!-- 외부 라이브러리 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #fffcfc;
+            color: #1e293b;
+        }
+        .chart-container { position: relative; width: 100%; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "recharts": "https://esm.sh/recharts@^3.6.0",
+    "react/": "https://esm.sh/react@^19.2.3/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="antialiased">
+    <div class="min-h-screen p-4 md:p-8">
+        <div class="max-w-7xl mx-auto">
+            
+            <!-- 헤더 섹션 -->
+            <header class="mb-10 bg-white p-8 rounded-3xl shadow-sm border border-red-50 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-red-50 rounded-full -mr-32 -mt-32 opacity-50"></div>
+                <div class="relative z-10">
+                    <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-600 text-white mb-4 tracking-wider uppercase">
+                        Growth Performance Insight
+                    </div>
+                    <h1 class="text-3xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
+                        한눈에 보는 <span class="text-red-600 underline decoration-red-200 underline-offset-8">월별 매출 트렌드</span>
+                    </h1>
+                    <p class="text-lg text-gray-600 max-w-2xl leading-relaxed">
+                        비즈니스의 확장성과 수익성을 직관적으로 분석합니다. 
+                        상·하반기 성과 비교를 통해 성장의 흐름을 한페이지에서 즉시 파악하세요.
+                    </p>
+                </div>
+            </header>
+
+            <!-- 요약 카드 세트 -->
+            <div id="summary-cards" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <!-- JS에서 동적으로 삽입됨 -->
+            </div>
+
+            <!-- 분석 지표 차트 섹션 -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <!-- 메인 추이 차트 -->
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-800">월별 매출 추이</h2>
+                            <p class="text-sm text-gray-400 mt-1">1월 ~ 12월 매출 실적 분석</p>
+                        </div>
+                        <div class="text-[10px] bg-red-50 text-red-600 px-2 py-1 rounded font-bold uppercase">Trend Analysis</div>
+                    </div>
+                    <div class="chart-container h-[400px]">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 비중 비교 차트 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">상·하반기 비중 비교</h2>
+                    <div class="chart-container h-[250px] mb-6">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                    <div id="pie-legend" class="space-y-3">
+                        <!-- JS에서 동적으로 삽입됨 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 상세 데이터 테이블 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-12">
+                <div class="p-6 border-b border-gray-50 bg-red-50/10 flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-gray-800">전략적 매출 데이터 분석표</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-red-50/30">
+                            <tr>
+                                <th class="px-8 py-4 text-xs font-bold text-red-700 uppercase tracking-widest">분석 주기</th>
+                                <th class="px-8 py-4 text-xs font-bold text-red-700 uppercase tracking-widest text-right">매출 실적</th>
+                                <th class="px-8 py-4 text-xs font-bold text-red-700 uppercase tracking-widest text-right">성장률 추이</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-table-body" class="divide-y divide-gray-100">
+                            <!-- JS에서 동적으로 삽입됨 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 푸터 -->
+            <footer class="mt-12 text-center text-gray-400 text-sm pb-10 border-t border-gray-100 pt-8">
+                <p class="mb-2 font-bold tracking-widest uppercase">Performance Analysis Dashboard v3.5 (No-React)</p>
+                <p>&copy; 2024 Strategy Intelligence Group. Designed for High-Growth Enterprises.</p>
+            </footer>
+        </div>
+    </div>
+
+    <script type="module">
+        // 1. 데이터 상수 정의
+        const RAW_CSV_DATA = `월,제품,매출액
+1월,A상품,10412017
+1월,B상품,8732044
+1월,C상품,5587769
+2월,A상품,11992044
+2월,B상품,8213216
+2월,C상품,5475449
+3월,A상품,11705158
+3월,B상품,10335255
+3월,C상품,6549831
+4월,A상품,14499274
+4월,B상품,9438980
+4월,C상품,7614114
+5월,A상품,15997327
+5월,B상품,10602762
+5월,C상품,7022737
+6월,A상품,15061828
+6월,B상품,11587832
+6월,C상품,8079808
+7월,A상품,16926435
+7월,B상품,12332623
+7월,C상품,8771939
+8월,A상품,16924873
+8월,B상품,13111307
+8월,C상품,8876244
+9월,A상품,19150254
+9월,B상품,15316439
+9월,C상품,9079769
+10월,A상품,20458076
+10월,B상품,15582788
+10월,C상품,9274758
+11월,A상품,21942012
+11월,B상품,15048428
+11월,C상품,9805730
+12월,A상품,24585371
+12월,B상품,18495698
+12월,C상품,11975744`;
+
+        // 2. 유틸리티 함수
+        const formatCurrency = (val) => new Intl.NumberFormat('ko-KR').format(val) + '원';
+
+        // 3. 데이터 파싱 및 처리
+        const processData = () => {
+            const lines = RAW_CSV_DATA.split('\n').slice(1);
+            const monthlyMap = new Map();
+
+            lines.forEach(line => {
+                const [month, , revenue] = line.split(',');
+                monthlyMap.set(month, (monthlyMap.get(month) || 0) + parseInt(revenue, 10));
+            });
+
+            let stats = Array.from(monthlyMap.entries()).map(([month, total]) => ({
+                month,
+                totalRevenue: total
+            }));
+
+            const getMonthNum = (m) => parseInt(m.replace('월', ''));
+            stats.sort((a, b) => getMonthNum(a.month) - getMonthNum(b.month));
+
+            // 증감률 계산
+            stats = stats.map((item, idx) => {
+                if (idx === 0) return { ...item, growth: null };
+                const prev = stats[idx-1].totalRevenue;
+                return { ...item, growth: ((item.totalRevenue - prev) / prev) * 100 };
+            });
+
+            const h1Total = stats.filter(s => getMonthNum(s.month) <= 6).reduce((a, b) => a + b.totalRevenue, 0);
+            const h2Total = stats.filter(s => getMonthNum(s.month) > 6).reduce((a, b) => a + b.totalRevenue, 0);
+            const totalAnnual = h1Total + h2Total;
+            const maxMonth = [...stats].sort((a, b) => b.totalRevenue - a.totalRevenue)[0];
+
+            return { stats, h1Total, h2Total, totalAnnual, maxMonth };
+        };
+
+        const data = processData();
+
+        // 4. UI 렌더링 - 카드
+        const renderCards = () => {
+            const container = document.getElementById('summary-cards');
+            const h2Growth = ((data.h2Total - data.h1Total) / data.h1Total) * 100;
+            
+            const cardData = [
+                { title: '연간 총 매출', val: formatCurrency(data.totalAnnual), sub: '전체 누적 실적', color: 'red-500' },
+                { title: '상반기 총액', val: formatCurrency(data.h1Total), sub: '1월 ~ 6월 합계', color: 'red-600' },
+                { title: '하반기 총액', val: formatCurrency(data.h2Total), sub: `상반기 대비 ${h2Growth.toFixed(1)}% 증대`, color: 'red-700', subColor: 'red-600' },
+                { title: '최고 실적월', val: data.maxMonth.month, sub: formatCurrency(data.maxMonth.totalRevenue), color: 'orange-500', subColor: 'orange-600' }
+            ];
+
+            container.innerHTML = cardData.map(c => `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 border-l-4 border-l-${c.color} transition-all hover:shadow-md">
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">${c.title}</p>
+                    <p class="text-2xl font-black text-gray-900">${c.val}</p>
+                    <div class="mt-2 text-xs font-bold ${c.subColor ? 'text-' + c.subColor : 'text-gray-500'}">${c.sub}</div>
+                </div>
+            `).join('');
+        };
+
+        // 5. UI 렌더링 - 차트
+        const renderCharts = () => {
+            // 메인 차트
+            const ctxMain = document.getElementById('mainChart').getContext('2d');
+            new Chart(ctxMain, {
+                type: 'bar',
+                data: {
+                    labels: data.stats.map(s => s.month),
+                    datasets: [{
+                        label: '매출액',
+                        data: data.stats.map(s => s.totalRevenue),
+                        backgroundColor: data.stats.map(s => s.month === data.maxMonth.month ? '#dc2626' : '#fecaca'),
+                        borderRadius: 6,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { display: false },
+                        x: { grid: { display: false }, border: { display: false } }
+                    }
+                }
+            });
+
+            // 파이 차트
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['상반기', '하반기'],
+                    datasets: [{
+                        data: [data.h1Total, data.h2Total],
+                        backgroundColor: ['#fecaca', '#dc2626'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    cutout: '70%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 파이 차트 범례
+            const legendContainer = document.getElementById('pie-legend');
+            const items = [
+                { name: '상반기 (1-6월)', val: data.h1Total, color: '#fecaca' },
+                { name: '하반기 (7-12월)', val: data.h2Total, color: '#dc2626' }
+            ];
+            legendContainer.innerHTML = items.map(item => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 rounded-full mr-3" style="background-color: ${item.color}"></div>
+                        <span class="text-sm font-bold text-gray-700">${item.name}</span>
+                    </div>
+                    <span class="text-sm font-mono font-bold text-gray-900">${((item.val/data.totalAnnual)*100).toFixed(1)}%</span>
+                </div>
+            `).join('');
+        };
+
+        // 6. UI 렌더링 - 테이블
+        const renderTable = () => {
+            const tbody = document.getElementById('data-table-body');
+            tbody.innerHTML = data.stats.map(s => `
+                <tr class="group hover:bg-red-50/20 transition-colors">
+                    <td class="px-8 py-5">
+                        <span class="font-bold text-gray-900">${s.month}</span>
+                        <span class="ml-2 text-[10px] ${parseInt(s.month) <= 6 ? 'bg-blue-50 text-blue-500' : 'bg-red-50 text-red-500'} px-1.5 py-0.5 rounded uppercase font-bold">
+                            ${parseInt(s.month) <= 6 ? 'H1' : 'H2'}
+                        </span>
+                    </td>
+                    <td class="px-8 py-5 text-right font-mono text-gray-700 font-medium">${formatCurrency(s.totalRevenue)}</td>
+                    <td class="px-8 py-5 text-right">
+                        ${s.growth !== null ? `
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${s.growth >= 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                ${s.growth >= 0 ? '▲' : '▼'} ${Math.abs(s.growth).toFixed(1)}%
+                            </span>
+                        ` : '<span class="text-gray-300 text-xs font-bold italic">Reference</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        // 초기화 실행
+        renderCards();
+        renderCharts();
+        renderTable();
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+
+{
+  "name": "Monthly Sales Dashboard",
+  "description": "A clean and interactive dashboard visualizing monthly sales trends from CSV data, featuring Recharts and Tailwind CSS."
+}
